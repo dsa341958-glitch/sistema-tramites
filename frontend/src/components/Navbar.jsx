@@ -27,12 +27,21 @@ export default function Navbar() {
             <Link to="/admin/auditoria">Auditoría</Link>
           </>
         )}
+
+        {usuario?.rol === "EMPLEADO" && (
+          <>
+            <Link to="/admin/tramites">Trámites</Link>
+            <Link to="/admin/usuarios">Usuarios</Link>
+          </>
+        )}
+
         {usuario ? (
           <button onClick={salir}>Salir</button>
         ) : (
           <>
             <Link to="/login">Ingresar</Link>
             <Link to="/registro">Registrarse</Link>
+            <Link to="/admin/login">Acceso personal</Link>
           </>
         )}
       </nav>

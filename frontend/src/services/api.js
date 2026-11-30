@@ -13,9 +13,11 @@ async function pedir(ruta, { metodo = "GET", cuerpo, form } = {}) {
   const r = await fetch(BASE + ruta, { method: metodo, headers, body });
   const datos = await r.json().catch(() => null);
   if (!r.ok) {
-    if (r.status === 401 && token) {        // sesión vencida
+      if (r.status === 401 && token) {        // sesión vencida
+      let rol = null;
+      try { rol = JSON.parse(localStorage.getItem("usuario"))?.rol; } catch { /* sin rol */ }
       localStorage.clear();
-      window.location.href = "/login";
+          window.location.href = ["ADMIN", "EMPLEADO"].includes(rol) ? "/admin/login" : "/login";
     }
     const d = datos?.detail;
     throw new Error(typeof d === "string" ? d
@@ -29,6 +31,7 @@ export const api = {
   post: (r, cuerpo) => pedir(r, { metodo: "POST", cuerpo }),
   patch: (r, cuerpo) => pedir(r, { metodo: "PATCH", cuerpo }),
   form: (r, form) => pedir(r, { metodo: "POST", form }),
+  del: (r) => pedir(r, { metodo: "DELETE" }),
 };
 
 // El servidor guarda fechas en UTC sin zona: se les agrega "Z" para mostrar hora local

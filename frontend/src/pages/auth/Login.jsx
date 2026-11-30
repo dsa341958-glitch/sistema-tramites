@@ -14,7 +14,7 @@ export default function Login() {
     setError("");
     try {
       const u = await login(dni, password);
-      ir(u.rol === "ADMIN" ? "/admin" : "/mis-tramites");
+      ir("/");
     } catch (err) { setError(err.message); }
   }
 
@@ -27,6 +27,8 @@ export default function Login() {
       {error && <p className="error">{error}</p>}
       <button>Ingresar</button>
       <p>¿No tiene cuenta? <Link to="/registro">Regístrese</Link></p>
+      <p className="nota"><Link to="/recuperar">¿Olvidó su contraseña?</Link></p>
+      <p className="nota">¿Personal municipal? <Link to="/admin/login">Acceso del personal</Link></p>
     </form>
   );
 }

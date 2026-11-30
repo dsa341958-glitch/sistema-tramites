@@ -9,8 +9,9 @@ export function AuthProvider({ children }) {
     try { return JSON.parse(localStorage.getItem("usuario")); } catch { return null; }
   });
 
-  async function login(dni, password) {
-    const d = await api.form("/auth/login", new URLSearchParams({ username: dni, password }));
+  async function login(dni, password, tipo = "ciudadano") {
+    const ruta = tipo === "admin" ? "/auth/login-admin" : "/auth/login";
+    const d = await api.form(ruta, new URLSearchParams({ username: dni, password }));
     localStorage.setItem("token", d.access_token);
     localStorage.setItem("usuario", JSON.stringify(d.usuario));
     setUsuario(d.usuario);

@@ -10,9 +10,9 @@ CREATE TABLE usuarios (
   dni VARCHAR(12) UNIQUE NOT NULL,
   nombres VARCHAR(120) NOT NULL,
   email VARCHAR(120),
-  telefono VARCHAR(20),
+  telefono VARCHAR(20) CHECK (telefono ~ '^9[0-9]{8}$'),
   password_hash VARCHAR(100) NOT NULL,
-  rol VARCHAR(12) NOT NULL CHECK (rol IN ('ADMIN','CIUDADANO')),
+  rol VARCHAR(12) NOT NULL CHECK (rol IN ('ADMIN','EMPLEADO','CIUDADANO')),
   area_id INT REFERENCES areas(id),
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   creado TIMESTAMP NOT NULL DEFAULT NOW()

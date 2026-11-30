@@ -6,9 +6,12 @@ from ..database import get_db
 from ..models import Usuario
 from .security import decodificar_token
 
-oauth2 = OAuth2PasswordBearer(tokenUrl="auth/login")
+oauth2 = OAuth2PasswordBearer(tokenUrl="auth/token")
 
-def usuario_actual(token: str = Depends(oauth2), db: Session = Depends(get_db)) -> Usuario:
+
+def usuario_actual(
+    token: str = Depends(oauth2), db: Session = Depends(get_db)
+) -> Usuario:
     try:
         datos = decodificar_token(token)
     except PyJWTError:
@@ -18,10 +21,18 @@ def usuario_actual(token: str = Depends(oauth2), db: Session = Depends(get_db)) 
         raise HTTPException(401, "Usuario inactivo o inexistente")
     return u
 
+
 def solo_admin(u: Usuario = Depends(usuario_actual)) -> Usuario:
     if u.rol != "ADMIN":
         raise HTTPException(403, "Solo para administradores")
     return u
+
+
+def solo_personal(u: Usuario = Depends(usuario_actual)) -> Usuario:
+    if u.rol not in ("ADMIN", "EMPLEADO"):
+        raise HTTPException(403, "Solo para personal municipal")
+    return u
+
 
 def solo_ciudadano(u: Usuario = Depends(usuario_actual)) -> Usuario:
     if u.rol != "CIUDADANO":

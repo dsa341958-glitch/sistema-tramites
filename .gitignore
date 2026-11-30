@@ -8,3 +8,4 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 backend/app/ml/modelos/*
 !backend/app/ml/modelos/.gitkeep
+.venv/

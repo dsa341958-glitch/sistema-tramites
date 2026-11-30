@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 import ConsentimientoModal from "../../components/ConsentimientoModal";
 
 export default function Registro() {
   const ir = useNavigate();
+  const { login } = useAuth();
   const [f, setF] = useState({ dni: "", nombres: "", email: "", telefono: "", password: "" });
   const [acepta, setAcepta] = useState(false);
   const [modal, setModal] = useState(false);
@@ -16,8 +18,8 @@ export default function Registro() {
     setError("");
     try {
       await api.post("/auth/registro", { ...f, email: f.email || null, consentimiento: acepta });
-      alert("Registro exitoso. Ya puede ingresar.");
-      ir("/login");
+      await login(f.dni, f.password);     // inicia sesión automáticamente
+      ir("/");                            // y lleva a la página de inicio
     } catch (err) { setError(err.message); }
   }
 
@@ -28,7 +30,11 @@ export default function Registro() {
         <input placeholder="DNI (8 dígitos)" maxLength={8} pattern="\d{8}" required {...campo("dni")} />
         <input placeholder="Nombres y apellidos" minLength={3} required {...campo("nombres")} />
         <input type="email" placeholder="Correo (opcional)" {...campo("email")} />
-        <input placeholder="Celular (9 dígitos, empieza con 9)" maxLength={9} pattern="9\d{8}" required {...campo("telefono")} />
+        <p className="nota">Con su correo podrá recuperar su cuenta si olvida la contraseña.</p>
+        <input placeholder="Celular (9 dígitos, empieza con 9)" inputMode="numeric" maxLength={9}
+        pattern="9[0-9]{8}" title="9 dígitos y empieza con 9" required
+        value={f.telefono}
+        onChange={e => setF({ ...f, telefono: e.target.value.replace(/\D/g, "").slice(0, 9) })} />
         <input type="password" placeholder="Contraseña (mínimo 8)" minLength={8} required {...campo("password")} />
         <label className="check">
           <input type="checkbox" checked={acepta} onChange={e => setAcepta(e.target.checked)} />
