@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
+import AuthCard from "../../components/AuthCard";
+import Campo from "../../components/Campo";
+import Alerta from "../../components/Alerta";
 
 export default function Recuperar() {
   const [paso, setPaso] = useState(1);
@@ -35,39 +38,52 @@ export default function Recuperar() {
 
   if (paso === 3)
     return (
-      <div className="tarjeta angosta">
-        <h2>Cuenta recuperada</h2>
-        <p className="ok">{msg}</p>
-        <Link className="boton" to="/login">Ingresar</Link>
-      </div>
+      <AuthCard icono="check-circle" titulo="Cuenta recuperada">
+        <Alerta tipo="success">{msg}</Alerta>
+        <Link className="btn btn-primary btn-lg w-100" to="/login">Ingresar</Link>
+      </AuthCard>
     );
 
   if (paso === 2)
     return (
-      <form className="tarjeta angosta" onSubmit={confirmar}>
-        <h2>Ingrese el código</h2>
-        <p className="nota">{msg} El código vence en 10 minutos.</p>
-        {demo && <p className="aviso">Modo demostración: su código es <b>{demo}</b></p>}
-        <input placeholder="Código de 6 dígitos" maxLength={6} pattern="\d{6}" required {...campo2("codigo")} />
-        <input type="password" placeholder="Nueva contraseña (mínimo 8)" minLength={8} required {...campo2("password")} />
-        <input type="password" placeholder="Repita la nueva contraseña" minLength={8} required {...campo2("repetir")} />
-        {error && <p className="error">{error}</p>}
-        <button>Cambiar contraseña</button>
-        <p><a href="#" onClick={e => { e.preventDefault(); setError(""); setPaso(1); }}>← Volver</a></p>
-      </form>
+      <AuthCard icono="key" titulo="Ingrese el código" subtitulo={`${msg} El código vence en 10 minutos.`}>
+        <form onSubmit={confirmar}>
+          {demo && <Alerta tipo="warning">Modo demostración: su código es <b>{demo}</b></Alerta>}
+          <Campo icono="123" etiqueta="Código de verificación" placeholder="6 dígitos"
+                 maxLength={6} pattern="\d{6}" required {...campo2("codigo")} />
+          <Campo icono="lock" etiqueta="Nueva contraseña" type="password" placeholder="Mínimo 8 caracteres"
+                 minLength={8} required {...campo2("password")} />
+          <Campo icono="lock-fill" etiqueta="Repita la nueva contraseña" type="password"
+                 placeholder="Repita la contraseña" minLength={8} required {...campo2("repetir")} />
+          <Alerta>{error}</Alerta>
+          <button className="btn btn-primary btn-lg w-100 mb-3">Cambiar contraseña</button>
+        </form>
+        <p className="text-center small mb-0">
+          <a href="#" onClick={e => { e.preventDefault(); setError(""); setPaso(1); }}>
+            <i className="bi bi-arrow-left me-1" />Volver
+          </a>
+        </p>
+      </AuthCard>
     );
 
   return (
-    <form className="tarjeta angosta" onSubmit={solicitar}>
-      <h2>Recuperar cuenta</h2>
-      <p className="nota">Escriba los datos con los que se registró. Le enviaremos un código.</p>
-      <input placeholder="DNI (8 dígitos)" maxLength={8} pattern="\d{8}" required {...campo("dni")} />
-      <input placeholder="Nombres y apellidos" minLength={3} required {...campo("nombres")} />
-      <input placeholder="Celular (9 dígitos, empieza con 9)" maxLength={9} pattern="9\d{8}" required {...campo("telefono")} />
-      <input type="email" placeholder="Correo registrado" required {...campo("email")} />
-      {error && <p className="error">{error}</p>}
-      <button>Enviar código</button>
-      <p><Link to="/login">← Volver a Ingresar</Link></p>
-    </form>
+    <AuthCard icono="life-preserver" titulo="Recuperar cuenta"
+              subtitulo="Escriba los datos con los que se registró. Le enviaremos un código.">
+      <form onSubmit={solicitar}>
+        <Campo icono="person-vcard" etiqueta="DNI" placeholder="8 dígitos" maxLength={8} pattern="\d{8}"
+               required {...campo("dni")} />
+        <Campo icono="person" etiqueta="Nombres y apellidos" placeholder="Como se registró" minLength={3}
+               required {...campo("nombres")} />
+        <Campo icono="phone" etiqueta="Celular" placeholder="9 dígitos, empieza con 9" maxLength={9}
+               pattern="9\d{8}" required {...campo("telefono")} />
+        <Campo icono="envelope" etiqueta="Correo registrado" type="email" placeholder="correo@ejemplo.com"
+               required {...campo("email")} />
+        <Alerta>{error}</Alerta>
+        <button className="btn btn-primary btn-lg w-100 mb-3">Enviar código</button>
+      </form>
+      <p className="text-center small mb-0">
+        <Link to="/login"><i className="bi bi-arrow-left me-1" />Volver a Ingresar</Link>
+      </p>
+    </AuthCard>
   );
 }

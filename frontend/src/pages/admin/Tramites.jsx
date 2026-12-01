@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import TablaTramites from "../../components/TablaTramites";
 import LineaTiempo from "../../components/LineaTiempo";
+import BadgeEstado, { etiquetaEstado } from "../../components/BadgeEstado";
+import BadgePrioridad from "../../components/BadgePrioridad";
+import Alerta from "../../components/Alerta";
 
 const ESTADOS = ["EN_REVISION", "OBSERVADO", "FINALIZADO", "RECHAZADO"];
 
@@ -32,44 +35,95 @@ export default function Tramites() {
   }
 
   return (
-    <>
-      <section className="tarjeta">
-        <h2>Cola de trámites (por prioridad)</h2>
-        <div className="fila">
-          <select value={estado} onChange={e => setEstado(e.target.value)} disabled={soloAnomalias}>
-            <option value="">Abiertos</option>
-            {["REGISTRADO", ...ESTADOS].map(s => <option key={s}>{s}</option>)}
-          </select>
-          <label className="check">
-            <input type="checkbox" checked={soloAnomalias} onChange={e => setSoloAnomalias(e.target.checked)} />
-            Solo anomalías detectadas por ML
-          </label>
-        </div>
-        {error && <p className="error">{error}</p>}
-        <TablaTramites tramites={lista} onVer={ver} verCiudadano />
-      </section>
+    <div className="row g-4">
+      <div className={sel ? "col-xl-7" : "col-12"}>
+        <section className="card">
+          <div className="card-body p-4">
+            <h2 className="h5 fw-bold mb-3">Cola de trámites <small className="text-muted fw-normal">(por prioridad)</small></h2>
+            <div className="row g-3 align-items-center mb-3">
+              <div className="col-sm-5 col-md-4">
+                <select className="form-select" value={estado} onChange={e => setEstado(e.target.value)}
+                        disabled={soloAnomalias}>
+                  <option value="">Abiertos</option>
+                  {["REGISTRADO", ...ESTADOS].map(s => <option key={s} value={s}>{etiquetaEstado(s)}</option>)}
+                </select>
+              </div>
+              <div className="col-sm-7 col-md-8">
+                <div className="form-check form-switch">
+                  <input className="form-check-input" type="checkbox" role="switch" id="anomalias"
+                         checked={soloAnomalias} onChange={e => setSoloAnomalias(e.target.checked)} />
+                  <label className="form-check-label" htmlFor="anomalias">
+                    Solo anomalías detectadas por ML
+                  </label>
+                </div>
+              </div>
+            </div>
+            {!sel && <Alerta>{error}</Alerta>}
+            <TablaTramites tramites={lista} onVer={ver} verCiudadano />
+          </div>
+        </section>
+      </div>
 
       {sel && (
-        <section className="tarjeta">
-          <h3>{sel.codigo} — {sel.tipo.replaceAll("_", " ")}</h3>
-          <p>Ciudadano: {sel.ciudadano} · Asunto: {sel.asunto}</p>
-          <p className="nota">{sel.motivo_prioridad}</p>
-          <p>
-            Documentos requeridos: {sel.documentos_requeridos.join(", ")}<br />
-            Faltantes: <b>{sel.documentos_faltantes.join(", ") || "ninguno"}</b>
-          </p>
-          <LineaTiempo historial={sel.historial} />
-          <form className="fila" onSubmit={cambiar}>
-            <select value={nuevo} onChange={e => setNuevo(e.target.value)}>
-              {ESTADOS.map(s => <option key={s}>{s}</option>)}
-            </select>
-            <input placeholder="Comentario (obligatorio si observa o rechaza)" value={comentario}
-                   onChange={e => setComentario(e.target.value)} style={{ flex: 1 }} />
-            <button>Aplicar</button>
-            <button type="button" className="secundario" onClick={() => setSel(null)}>Cerrar</button>
-          </form>
-        </section>
+        <div className="col-xl-5">
+          <section className="card sticky-xl-top sticky-detalle">
+            <div className="card-body p-4">
+              <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                  <h3 className="h5 fw-bold font-monospace mb-0">{sel.codigo}</h3>
+                  <p className="text-capitalize text-muted mb-0">{sel.tipo.replaceAll("_", " ")}</p>
+                </div>
+                <button className="btn-close" aria-label="Cerrar" onClick={() => setSel(null)} />
+              </div>
+
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                <BadgeEstado estado={sel.estado} />
+                <BadgePrioridad prioridad={sel.prioridad} />
+              </div>
+
+              <dl className="small mb-3">
+                <dt className="text-muted fw-semibold">Ciudadano</dt><dd>{sel.ciudadano}</dd>
+                <dt className="text-muted fw-semibold">Asunto</dt><dd>{sel.asunto}</dd>
+                {sel.motivo_prioridad && (
+                  <><dt className="text-muted fw-semibold">Motivo de prioridad</dt><dd>{sel.motivo_prioridad}</dd></>
+                )}
+              </dl>
+
+              <h4 className="h6 fw-bold">Documentos</h4>
+              <ul className="list-unstyled small mb-3">
+                {sel.documentos_requeridos.map(d => {
+                  const falta = sel.documentos_faltantes.includes(d);
+                  return (
+                    <li key={d} className="d-flex align-items-center gap-2 mb-1">
+                      <i className={`bi ${falta ? "bi-x-circle-fill text-danger" : "bi-check-circle-fill text-success"}`} />
+                      <span className="text-capitalize">{d.replaceAll("_", " ")}</span>
+                      {falta && <span className="badge text-bg-danger ms-auto">Falta</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <h4 className="h6 fw-bold mb-3">Historial</h4>
+              <div className="mb-4"><LineaTiempo historial={sel.historial} /></div>
+
+              <Alerta>{error}</Alerta>
+              <form onSubmit={cambiar} className="bg-crema rounded-3 p-3">
+                <p className="fw-semibold small mb-2">Cambiar estado</p>
+                <select className="form-select mb-2" value={nuevo} onChange={e => setNuevo(e.target.value)}>
+                  {ESTADOS.map(s => <option key={s} value={s}>{etiquetaEstado(s)}</option>)}
+                </select>
+                <textarea className="form-control mb-2" rows={2}
+                          placeholder="Comentario (obligatorio si observa o rechaza)"
+                          value={comentario} onChange={e => setComentario(e.target.value)} />
+                <div className="d-flex gap-2">
+                  <button className="btn btn-primary flex-grow-1"><i className="bi bi-check2-circle me-1" />Aplicar</button>
+                  <button type="button" className="btn btn-outline-secondary" onClick={() => setSel(null)}>Cerrar</button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
       )}
-    </>
+    </div>
   );
 }

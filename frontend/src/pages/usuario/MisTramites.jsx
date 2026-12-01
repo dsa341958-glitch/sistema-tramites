@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../services/api";
 import TablaTramites from "../../components/TablaTramites";
+import Alerta from "../../components/Alerta";
 
 export default function MisTramites() {
   const ir = useNavigate();
@@ -11,13 +12,20 @@ export default function MisTramites() {
   useEffect(() => { api.get("/tramites").then(setLista).catch(e => setError(e.message)); }, []);
 
   return (
-    <section className="tarjeta">
-      <div className="fila entre">
-        <h2>Mis trámites</h2>
-        <Link className="boton" to="/nuevo">Nuevo trámite</Link>
+    <section className="card">
+      <div className="card-body p-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h1 className="h3 fw-bold mb-0">Mis trámites</h1>
+            <p className="text-muted small mb-0">Siga el estado y los documentos de cada solicitud.</p>
+          </div>
+          <Link className="btn btn-primary" to="/nuevo">
+            <i className="bi bi-plus-circle me-2" />Nuevo trámite
+          </Link>
+        </div>
+        <Alerta>{error}</Alerta>
+        <TablaTramites tramites={lista} onVer={c => ir(`/seguimiento/${c}`)} />
       </div>
-      {error && <p className="error">{error}</p>}
-      <TablaTramites tramites={lista} onVer={c => ir(`/seguimiento/${c}`)} />
     </section>
   );
 }

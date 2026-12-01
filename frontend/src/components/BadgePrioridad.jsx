@@ -1,5 +1,14 @@
-const COLOR = { ALTA: "rojo", MEDIA: "amarillo", BAJA: "verde" };
+const PRIORIDADES = {
+  ALTA: ["danger", "Alta"],
+  MEDIA: ["warning", "Media"],
+  BAJA: ["success", "Baja"],
+};
 
 export default function BadgePrioridad({ prioridad }) {
-  return <span className={`badge ${COLOR[prioridad] || ""}`}>{prioridad}</span>;
+  const [color, texto] = PRIORIDADES[prioridad] || ["secondary", prioridad];
+  return (
+    <span className={`badge rounded-pill text-bg-${color}`}>
+      <i className="bi bi-flag-fill me-1" />{texto}
+    </span>
+  );
 }
