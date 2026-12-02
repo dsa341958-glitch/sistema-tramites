@@ -17,7 +17,7 @@ sistema-tramites/
 Docker Desktop (con Docker Compose).
 
 ## Puesta en marcha
-1. Revisar `backend/.env` y cambiar `SECRET_KEY` y las contraseñas.
+1. Copiar `backend/.env.example` a `backend/.env` y cambiar `SECRET_KEY` y las contraseñas.
 2. Ejecutar:
 ```bat
 docker compose up -d --build
