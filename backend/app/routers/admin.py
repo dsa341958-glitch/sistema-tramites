@@ -1,8 +1,12 @@
+import os
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..models import (
+    Documento,
     Tramite,
     TipoTramite,
     Area,
@@ -25,6 +29,7 @@ from ..schemas.tramite import (
 from ..schemas.usuario import StaffIn
 from ..services import (
     auditoria,
+    constancia,
     notificaciones,
     validacion,
     analitica,
@@ -66,11 +71,61 @@ def cola(
     return [a_out(t, con_ciudadano=True) for t in filas[:100]]
 
 
-@router.get("/tramites/{codigo}", response_model=DetalleOut)
-def ver_tramite(
-    codigo: str, p: Usuario = Depends(solo_personal), db: Session = Depends(get_db)
+@router.get("/tramites/{codigo}/constancia")
+def ver_constancia(
+    codigo: str,
+    request: Request,
+    p: Usuario = Depends(solo_personal),
+    db: Session = Depends(get_db),
 ):
-    return a_detalle(_tramite(db, codigo), con_ciudadano=True)
+    t = _tramite(db, codigo)
+    try:
+        pdf = constancia.obtener(t)
+    except Exception:
+        raise HTTPException(500, "No se pudo generar la constancia")
+    auditoria.registrar(
+        db, p.id, "VER_CONSTANCIA", "tramites", t.codigo, request.client.host
+    )
+    db.commit()
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="constancia_{t.codigo}.pdf"'
+        },
+    )
+
+
+@router.get("/documentos/{doc_id}")
+def ver_documento(
+    doc_id: int,
+    request: Request,
+    p: Usuario = Depends(solo_personal),
+    db: Session = Depends(get_db),
+):
+    d = db.get(Documento, doc_id)
+    if not d:
+        raise HTTPException(404, "Documento no encontrado")
+    base = os.path.realpath(UPLOAD_DIR)
+    archivo = os.path.realpath(d.ruta)
+    if not archivo.startswith(base + os.sep) or not os.path.isfile(archivo):
+        raise HTTPException(404, "El archivo ya no está disponible")
+    t = db.get(Tramite, d.tramite_id)
+    ext = os.path.splitext(archivo)[1].lower()
+    auditoria.registrar(
+        db,
+        p.id,
+        "VER_DOCUMENTO",
+        "documentos",
+        f"{t.codigo}:{d.tipo_documento}",
+        request.client.host,
+    )
+    db.commit()
+    return FileResponse(
+        archivo,
+        filename=f"{d.tipo_documento}_{t.codigo}{ext}",
+        content_disposition_type="inline",
+    )
 
 
 @router.patch("/tramites/{codigo}/estado", response_model=TramiteOut)

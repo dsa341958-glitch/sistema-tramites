@@ -24,6 +24,7 @@ export default function Tramites() {
   useEffect(() => { cargar(); }, [estado, soloAnomalias]);
 
   const ver = (c) => api.get(`/admin/tramites/${c}`).then(setSel).catch(e => setError(e.message));
+  const abrir = (ruta) => api.abrir(ruta).catch(e => setError(e.message));
 
   async function cambiar(e) {
     e.preventDefault();
@@ -89,15 +90,33 @@ export default function Tramites() {
                 )}
               </dl>
 
-              <h4 className="h6 fw-bold">Documentos</h4>
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h4 className="h6 fw-bold mb-0">Documentos</h4>
+                <button className="btn btn-sm btn-outline-secondary" onClick={() => abrir(`/admin/tramites/${sel.codigo}/constancia`)}>
+                  <i className="bi bi-file-earmark-pdf me-1" />Constancia de solicitud
+                </button>
+              </div>
               <ul className="list-unstyled small mb-3">
                 {sel.documentos_requeridos.map(d => {
                   const falta = sel.documentos_faltantes.includes(d);
+                  const archivos = (sel.documentos || []).filter(x => x.tipo_documento === d);
                   return (
-                    <li key={d} className="d-flex align-items-center gap-2 mb-1">
-                      <i className={`bi ${falta ? "bi-x-circle-fill text-danger" : "bi-check-circle-fill text-success"}`} />
-                      <span className="text-capitalize">{d.replaceAll("_", " ")}</span>
-                      {falta && <span className="badge text-bg-danger ms-auto">Falta</span>}
+                    <li key={d} className="mb-2">
+                      <div className="d-flex align-items-center gap-2">
+                        <i className={`bi ${falta ? "bi-x-circle-fill text-danger" : "bi-check-circle-fill text-success"}`} />
+                        <span className="text-capitalize">{d.replaceAll("_", " ")}</span>
+                        {falta && <span className="badge text-bg-danger ms-auto">Falta</span>}
+                      </div>
+                      {archivos.map(x => (
+                        <div key={x.id} className="d-flex align-items-center gap-2 ms-4 mt-1">
+                          <i className="bi bi-paperclip text-muted" />
+                          <span className="text-truncate text-muted" title={x.nombre_original}>{x.nombre_original}</span>
+                          <button className="btn btn-sm btn-outline-primary py-0 ms-auto flex-shrink-0"
+                                  onClick={() => abrir(`/admin/documentos/${x.id}`)}>
+                            <i className="bi bi-eye me-1" />Ver
+                          </button>
+                        </div>
+                      ))}
                     </li>
                   );
                 })}
