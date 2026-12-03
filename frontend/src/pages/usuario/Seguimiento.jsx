@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { api } from "../../services/api";
 import BadgePrioridad from "../../components/BadgePrioridad";
 import BadgeEstado from "../../components/BadgeEstado";
@@ -10,12 +10,16 @@ const CERRADOS = ["FINALIZADO", "RECHAZADO"];
 
 export default function Seguimiento() {
   const { codigo } = useParams();
+  const { state } = useLocation();
   const [t, setT] = useState(null);
   const [doc, setDoc] = useState("");
   const [archivo, setArchivo] = useState(null);
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState(state?.nuevo
+    ? "Trámite registrado correctamente. Se generó su constancia de solicitud en PDF: descárguela con el botón «Descargar constancia»."
+    : "");
+  const [bajando, setBajando] = useState(false);
   const [error, setError] = useState("");
 
   const cargar = () => api.get(`/tramites/${codigo}`)
@@ -37,6 +41,13 @@ export default function Seguimiento() {
       setArchivo(null);
       cargar();
     } catch (err) { setError(err.message); }
+  }
+
+  async function bajarConstancia() {
+    setError(""); setBajando(true);
+    try { await api.descargar(`/tramites/${codigo}/constancia`, `constancia_${codigo}.pdf`); }
+    catch (err) { setError(err.message); }
+    finally { setBajando(false); }
   }
 
   async function calificar(e) {
@@ -71,9 +82,15 @@ export default function Seguimiento() {
               <h1 className="h3 fw-bold font-monospace mb-1">{t.codigo}</h1>
               <p className="text-capitalize mb-0">{t.tipo.replaceAll("_", " ")}</p>
             </div>
-            <div className="d-flex flex-wrap gap-2">
-              <BadgeEstado estado={t.estado} />
-              <BadgePrioridad prioridad={t.prioridad} />
+            <div className="d-flex flex-column align-items-md-end gap-2">
+              <div className="d-flex flex-wrap gap-2">
+                <BadgeEstado estado={t.estado} />
+                <BadgePrioridad prioridad={t.prioridad} />
+              </div>
+              <button className="btn btn-sm btn-outline-primary" onClick={bajarConstancia} disabled={bajando}>
+                <i className="bi bi-file-earmark-pdf me-1" />
+                {bajando ? "Descargando..." : "Descargar constancia (PDF)"}
+              </button>
             </div>
           </div>
           {t.motivo_prioridad && <p className="small text-muted mt-3 mb-0">{t.motivo_prioridad}</p>}
@@ -182,4 +199,4 @@ export default function Seguimiento() {
       </div>
     </>
   );
-} 
+}

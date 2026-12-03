@@ -27,7 +27,7 @@ export default function NuevoTramite() {
     setError("");
     try {
       const t = await api.post("/tramites", { tipo, asunto, vulnerable });
-      ir(`/seguimiento/${t.codigo}`);
+        ir(`/seguimiento/${t.codigo}`, { state: { nuevo: true } });
     } catch (err) { setError(err.message); }
   }
 

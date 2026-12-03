@@ -26,12 +26,31 @@ async function pedir(ruta, { metodo = "GET", cuerpo, form } = {}) {
   return datos;
 }
 
+// Descarga un archivo protegido (envía el token) y lo guarda en el equipo del usuario
+async function bajarArchivo(ruta, nombre) {
+  const token = localStorage.getItem("token");
+  const r = await fetch(BASE + ruta, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!r.ok) {
+    const datos = await r.json().catch(() => null);
+    throw new Error(typeof datos?.detail === "string" ? datos.detail : "No se pudo descargar el archivo");
+  }
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const api = {
   get: (r) => pedir(r),
   post: (r, cuerpo) => pedir(r, { metodo: "POST", cuerpo }),
   patch: (r, cuerpo) => pedir(r, { metodo: "PATCH", cuerpo }),
   form: (r, form) => pedir(r, { metodo: "POST", form }),
   del: (r) => pedir(r, { metodo: "DELETE" }),
+  descargar: bajarArchivo,
 };
 
 // El servidor guarda fechas en UTC sin zona: se les agrega "Z" para mostrar hora local
